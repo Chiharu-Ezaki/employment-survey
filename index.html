@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>特定技能生 ヒアリングプラットフォーム</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+        }
+        /* ふりがな用のスタイル */
+        rt {
+            font-size: 0.7em;
+        }
+        /* カスタムラジオボタン */
+        .custom-radio {
+            appearance: none;
+            border: 2px solid #d1d5db;
+            border-radius: 50%;
+            width: 1.25rem;
+            height: 1.25rem;
+            margin-right: 0.5rem;
+            position: relative;
+            top: 0.2rem;
+            cursor: pointer;
+        }
+        .custom-radio:checked {
+            border-color: #4f46e5;
+            background-color: #4f46e5;
+        }
+        .custom-radio:checked::after {
+            content: '';
+            display: block;
+            width: 0.5rem;
+            height: 0.5rem;
+            background-color: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <div class="container mx-auto p-4 sm:p-6 md:p-8 max-w-4xl">
+        <div class="bg-white rounded-2xl shadow-lg p-6 sm:p-8">
+            <header class="text-center mb-8">
+                <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">
+                    <ruby>特定技能生<rt>とくていぎのうせい</rt></ruby>
+                    <ruby>ヒアリングシート<rt>ひありんぐしーと</rt></ruby>
+                </h1>
+                <p class="text-gray-600 mt-2">
+                    （<ruby>就業開始<rt>しゅうぎょうかいし</rt></ruby>１<ruby>週間後<rt>いっしゅうかんご</rt></ruby>）
+                </p>
+            </header>
+
+            <!-- FormspreeのエンドポイントURLをactionに設定し、method="POST"を追加 -->
+            <form id="questionnaireForm" action="https://formspree.io/f/mjkekjrv" method="POST">
+                <div class="space-y-10">
+                    <!-- 氏名入力 -->
+                    <div class="p-6 bg-gray-50 rounded-xl border border-gray-200">
+                        <label for="name" class="block text-lg font-semibold mb-2 text-gray-700"><ruby>氏名<rt>しめい</rt></ruby></label>
+                        <input type="text" id="name" name="name" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" required>
+                    </div>
+
+                    <!-- 各質問項目 -->
+                    <div id="questionsContainer"></div>
+
+                    <!-- 送信ボタン -->
+                    <div id="submitButtonContainer" class="text-center hidden pt-6">
+                        <button type="submit" class="bg-indigo-600 text-white font-bold py-3 px-8 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-300 transition-transform transform hover:scale-105">
+                            <ruby>回答<rt>かいとう</rt></ruby>を<ruby>送信<rt>そうしん</rt></ruby>する
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <!-- 完了メッセージ -->
+            <div id="completionMessage" class="hidden text-center p-8 bg-green-50 rounded-xl border-2 border-green-200">
+                <h2 class="text-2xl font-bold text-green-800"><ruby>ありがとうございました<rt>ありがとうございました</rt></ruby>！</h2>
+                <p class="mt-2 text-green-700"><ruby>回答<rt>かいとう</rt></ruby>が<ruby>送信<rt>そうしん</rt></ruby>されました。</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            // 仕事面
+            {
+                section: "仕事面 (Work)",
+                type: "yes_no",
+                text: "1. <ruby>仕事<rt>しごと</rt></ruby>の<ruby>内容<rt>ないよう</rt></ruby>は、だいたいわかりましたか？"
+            },
+            {
+                type: "yes_no",
+                text: "2. <ruby>仕事<rt>しごと</rt></ruby>でわからないことがある<ruby>時<rt>とき</rt></ruby>、<ruby>誰<rt>だれ</rt></ruby>に<ruby>質問<rt>しつもん</rt></ruby>すればいいか<ruby>知<rt>し</rt></ruby>っていますか？"
+            },
+            {
+                type: "scale",
+                text: "3. <ruby>今<rt>いま</rt></ruby>の<ruby>仕事<rt>しごと</rt></ruby>は、<ruby>難<rt>むずか</rt></ruby>しいと<ruby>感<rt>かん</rt></ruby>じますか？",
+                options: ["1. とても<ruby>簡単<rt>かんたん</rt></ruby>", "2. <ruby>簡単<rt>かんたん</rt></ruby>", "3. ふつう", "4. <ruby>難<rt>むずか</rt></ruby>しい", "5. とても<ruby>難<rt>むずか</rt></ruby>しい"]
+            },
+            {
+                type: "free_text",
+                text: "4. <ruby>仕事<rt>しごと</rt></ruby>について、<ruby>心配<rt>しんぱい</rt></ruby>なことはありますか？"
+            },
+            // 生活面
+            {
+                section: "生活面 (Daily Life)",
+                type: "yes_no",
+                text: "5. <ruby>今<rt>いま</rt></ruby><ruby>住<rt>す</rt></ruby>んでいる<ruby>家<rt>いえ</rt></ruby>や<ruby>部屋<rt>へや</rt></ruby>に、<ruby>問題<rt>もんだい</rt></ruby>はありますか？",
+                id: "q5"
+            },
+            // 質問6は、質問5の答えが「はい」の場合にのみ表示されます。
+            {
+                type: "free_text",
+                text: "6. （<ruby>質問<rt>しつもん</rt></ruby>5で「はい」の<ruby>場合<rt>ばあい</rt></ruby>）どんな<ruby>問題<rt>もんだい</rt></ruby>ですか？",
+                condition: { qId: "q5", value: "はい" }
+            },
+            {
+                type: "free_text",
+                text: "7. <ruby>毎日<rt>まいにち</rt></ruby>の<ruby>食事<rt>しょくじ</rt></ruby>で、<ruby>困<rt>こま</rt></ruby>っていることはありますか？（<ruby>例<rt>れい</rt></ruby>：<ruby>食材<rt>しょくざい</rt></ruby>を<ruby>買<rt>か</rt></ruby>う<ruby>場所<rt>ばしょ</rt></ruby>がわからない、<ruby>料理<rt>りょうり</rt></ruby>ができない）"
+            },
+            {
+                type: "yes_no",
+                text: "8. <ruby>近所<rt>きんじょ</rt></ruby>にスーパーやコンビニはありますか？"
+            },
+            {
+                type: "yes_no",
+                text: "9. <ruby>銀行<rt>ぎんこう</rt></ruby>の<ruby>口座<rt>こうざ</rt></ruby>は<ruby>作<rt>つく</rt></ruby>りましたか？"
+            },
+            {
+                type: "yes_no",
+                text: "10. <ruby>役所<rt>やくしょ</rt></ruby>での<ruby>手続<rt>てつづ</rt></ruby>き（<ruby>住民登録<rt>じゅうみんとうろく</rt></ruby>など）は<ruby>終<rt>お</rt></ruby>わりましたか？"
+            },
+            // 人間関係
+            {
+                section: "人間関係 (Relationships)",
+                type: "scale",
+                text: "11. <ruby>職場<rt>しょくば</rt></ruby>の<ruby>人<rt>ひと</rt></ruby>は、<ruby>親切<rt>しんせつ</rt></ruby>にしてくれますか？",
+                options: ["1. とても<ruby>不親切<rt>ふしんせつ</rt></ruby>", "2. <ruby>不親切<rt>ふしんせつ</rt></ruby>", "3. ふつう", "4. <ruby>親切<rt>しんせつ</rt></ruby>", "5. とても<ruby>親切<rt>しんせつ</rt></ruby>"]
+            },
+            {
+                type: "yes_no",
+                text: "12. <ruby>職場<rt>しょくば</rt></ruby>で<ruby>話<rt>はな</rt></ruby>をする<ruby>人<rt>ひと</rt></ruby>はいますか？"
+            },
+            {
+                type: "yes_no",
+                text: "13. <ruby>職場<rt>しょくば</rt></ruby>のことで、<ruby>困<rt>こま</rt></ruby>ったときに<ruby>相談<rt>そうだん</rt></ruby>できる<ruby>人<rt>ひと</rt></ruby>はいますか？"
+            },
+            // 日本への適応
+            {
+                section: "日本への適応 (Adaptation to Japan)",
+                type: "free_text",
+                text: "14. <ruby>日本<rt>にほん</rt></ruby>の<ruby>生活<rt>せいかつ</rt></ruby>で、<ruby>驚<rt>おどろ</rt></ruby>いたことや、まだ<ruby>慣<rt>な</rt></ruby>れないことはありますか？"
+            },
+            {
+                type: "yes_no",
+                text: "15. <ruby>言葉<rt>ことば</rt></ruby>がわからなくて<ruby>困<rt>こま</rt></ruby>ったことはありましたか？"
+            },
+            // 体調・健康
+            {
+                section: "体調・健康 (Health)",
+                type: "yes_no",
+                text: "16. <ruby>夜<rt>よる</rt></ruby>はよく<ruby>眠<rt>ねむ</rt></ruby>れていますか？"
+            },
+            {
+                type: "yes_no",
+                text: "17. <ruby>食事<rt>しょくじ</rt></ruby>はきちんと<ruby>食<rt>た</rt></ruby>べていますか？"
+            },
+            {
+                type: "scale",
+                text: "18. ストレスを<ruby>感<rt>かん</rt></ruby>じていますか？",
+                options: ["1. <ruby>全<rt>まった</rt></ruby>く<ruby>感<rt>かん</rt></ruby>じない", "2. あまり<ruby>感<rt>かん</rt></ruby>じない", "3. すこし<ruby>感<rt>かん</rt></ruby>じる", "4. <ruby>感<rt>かん</rt></ruby>じる", "5. とても<ruby>感<rt>かん</rt></ruby>じる"]
+            },
+            {
+                type: "free_text",
+                text: "19. <ruby>体<rt>からだ</rt></ruby>の<ruby>調子<rt>ちょうし</rt></ruby>が<ruby>悪<rt>わる</rt></ruby>いところはありますか？"
+            },
+            // 母国との関わり
+            {
+                section: "母国との関わり (Connection with Home Country)",
+                type: "yes_no",
+                text: "20. <ruby>母国<rt>ぼこく</rt></ruby>の<ruby>家族<rt>かぞく</rt></ruby>や<ruby>友人<rt>ゆうじん</rt></ruby>と<ruby>連絡<rt>れんらく</rt></ruby>を<ruby>取<rt>と</rt></ruby>っていますか？"
+            },
+            {
+                type: "scale",
+                text: "21. ホームシックになっていますか？",
+                options: ["1. <ruby>全<rt>まった</rt></ruby>くない", "2. あまりない", "3. すこしある", "4. ある", "5. とてもある"]
+            },
+            // 今後について
+            {
+                section: "今後について (Future)",
+                type: "free_text",
+                text: "22. <ruby>今<rt>いま</rt></ruby>、<ruby>何<rt>なに</rt></ruby>か<ruby>困<rt>こま</rt></ruby>っていることや、<ruby>私<rt>わたし</rt></ruby>たち<ruby>支援機関<rt>しえんきかん</rt></ruby>に<ruby>手伝<rt>てつだ</rt></ruby>ってほしいことはありますか？"
+            }
+        ];
+
+        const container = document.getElementById('questionsContainer');
+        let currentQuestionIndex = 0;
+
+        function renderQuestion(index) {
+            container.innerHTML = '';
+
+            const q = questions[index];
+            if (!q) {
+                document.getElementById('submitButtonContainer').classList.remove('hidden');
+                return;
+            }
+
+            if (q.condition) {
+                const conditionQ = document.querySelector(`input[name="${q.condition.qId}"]:checked`);
+                if (!conditionQ || conditionQ.value !== q.condition.value) {
+                    currentQuestionIndex++;
+                    renderQuestion(currentQuestionIndex);
+                    return;
+                }
+            }
+
+            const questionCard = document.createElement('div');
+            questionCard.className = 'p-6 bg-gray-50 rounded-xl border border-gray-200 animate-fade-in';
+            questionCard.id = `q-card-${index}`;
+
+            let content = '';
+
+            if (q.section) {
+                content += `<h2 class="text-xl font-bold text-indigo-700 mb-4 pb-2 border-b-2 border-indigo-200">${q.section}</h2>`;
+            }
+
+            content += `<p class="text-lg font-semibold mb-4 text-gray-700">${q.text}</p>`;
+            content += `<div class="space-y-3">`;
+
+            const questionId = q.id || `q${index}`;
+
+            switch (q.type) {
+                case 'yes_no':
+                    content += `
+                        <label class="flex items-center p-3 bg-white rounded-lg border border-gray-300 cursor-pointer hover:bg-indigo-50">
+                            <input type="radio" name="${questionId}" value="はい" class="custom-radio" required>
+                            <span>はい</span>
+                        </label>
+                        <label class="flex items-center p-3 bg-white rounded-lg border border-gray-300 cursor-pointer hover:bg-indigo-50">
+                            <input type="radio" name="${questionId}" value="いいえ" class="custom-radio" required>
+                            <span>いいえ</span>
+                        </label>
+                    `;
+                    break;
+                case 'scale':
+                    q.options.forEach((opt, i) => {
+                        content += `
+                            <label class="flex items-center p-3 bg-white rounded-lg border border-gray-300 cursor-pointer hover:bg-indigo-50">
+                                <input type="radio" name="${questionId}" value="${i + 1}" class="custom-radio" required>
+                                <span>${opt}</span>
+                            </label>
+                        `;
+                    });
+                    break;
+                case 'free_text':
+                    content += `<textarea name="${questionId}" rows="4" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" placeholder="ここに記入してください"></textarea>
+                    <p class="text-sm text-gray-500 mt-2">
+                        <ruby>日本語<rt>にほんご</rt></ruby>がわからない<ruby>場合<rt>ばあい</rt></ruby>は、<ruby>母国語<rt>ぼこくご</rt></ruby>で<ruby>書<rt>か</rt></ruby>いてもいいですよ。
+                    </p>`;
+                    break;
+            }
+            content += `</div>`;
+            
+            content += `<div class="flex justify-between items-center mt-6">`;
+            if (index > 0) {
+                 content += `<button type="button" onclick="previousQuestion()" class="bg-gray-200 text-gray-700 font-semibold py-2 px-6 rounded-lg hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400 transition">
+                                ← <ruby>戻<rt>もど</rt></ruby>る
+                            </button>`;
+            } else {
+                content += `<div></div>`;
+            }
+            content += `<button type="button" onclick="nextQuestion()" class="bg-indigo-500 text-white font-semibold py-2 px-6 rounded-lg hover:bg-indigo-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition">
+                            <ruby>次<rt>つぎ</rt></ruby>へ →
+                        </button>
+                    </div>`;
+
+            questionCard.innerHTML = content;
+            container.appendChild(questionCard);
+            
+            const style = document.createElement('style');
+            style.innerHTML = `
+                @keyframes fade-in {
+                    from { opacity: 0; transform: translateY(20px); }
+                    to { opacity: 1; transform: translateY(0); }
+                }
+                .animate-fade-in {
+                    animation: fade-in 0.5s ease-out forwards;
+                }
+            `;
+            document.head.appendChild(style);
+        }
+
+        function nextQuestion() {
+            const currentCard = document.getElementById(`q-card-${currentQuestionIndex}`);
+            const radios = currentCard.querySelectorAll('input[type="radio"]');
+            if (radios.length > 0) {
+                const checkedRadio = currentCard.querySelector('input[type="radio"]:checked');
+                if (!checkedRadio) {
+                    alert('この質問に回答してください。');
+                    return;
+                }
+            }
+            currentQuestionIndex++;
+            renderQuestion(currentQuestionIndex);
+        }
+
+        function previousQuestion() {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                while(currentQuestionIndex > 0) {
+                    const q = questions[currentQuestionIndex];
+                    if (q.condition) {
+                        const conditionQ = document.querySelector(`input[name="${q.condition.qId}"]:checked`);
+                        if (!conditionQ || conditionQ.value !== q.condition.value) {
+                            currentQuestionIndex--;
+                        } else {
+                            break;
+                        }
+                    } else {
+                        break;
+                    }
+                }
+                renderQuestion(currentQuestionIndex);
+            }
+        }
+
+        // Formspreeへの送信処理
+        document.getElementById('questionnaireForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const form = e.target;
+            const data = new FormData(form);
+            const action = form.action;
+
+            fetch(action, {
+                method: 'POST',
+                body: data,
+                headers: {
+                    'Accept': 'application/json'
+                }
+            }).then(response => {
+                if (response.ok) {
+                    // 成功した場合、完了メッセージを表示
+                    form.classList.add('hidden');
+                    document.getElementById('completionMessage').classList.remove('hidden');
+                } else {
+                    // エラー処理
+                    response.json().then(data => {
+                        if (Object.hasOwn(data, 'errors')) {
+                            alert(data["errors"].map(error => error["message"]).join(", "));
+                        } else {
+                            alert('フォームの送信で問題が発生しました。');
+                        }
+                    })
+                }
+            }).catch(error => {
+                // ネットワークエラーなどの処理
+                alert('フォームの送信で問題が発生しました。');
+            });
+        });
+
+        renderQuestion(currentQuestionIndex);
+    </script>
+</body>
+</html>
